@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gilbert">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Notes & AI Workspace</title>
+  
+  <!-- External CSS Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- Lucide Vector Icons Library -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+  
+  <!-- Root Flex Layout Container -->
+  <div class="app-layout">
+  
+    <!-- SIDE PANEL COMPONENT -->
+    <aside class="sidebar" id="sidebar" aria-label="Main Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-icon" aria-hidden="true">⚡</div>
+        <div class="brand-text">Workspace</div>
+      </div>
+  
+      <!-- Navigation Controls -->
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" onclick="switchView('notes', this)">
+          <span class="nav-icon" aria-hidden="true">📝</span> Notes
+        </button>
+        <button class="nav-btn" id="navBtnNoteGen" onclick="switchView('notegen', this)">
+          <span class="nav-icon" aria-hidden="true">⚡</span> Note Gen
+        </button>
+        <button class="nav-btn" onclick="switchView('chat', this)">
+          <span class="nav-icon" aria-hidden="true">💬</span> AI Chat
+        </button>
+        <button class="nav-btn" onclick="switchView('format', this)">
+          <span class="nav-icon" aria-hidden="true">📋</span> Format Text
+        </button>
+        <button class="nav-btn" id="navBtnThemeInspect" onclick="switchView('theme', this)">
+          <span class="nav-icon" aria-hidden="true">🎨</span> Theme Gallery
+        </button>
+        <button class="nav-btn" onclick="switchView('settings', this)">
+          <span class="nav-icon" aria-hidden="true">⚙️</span> Settings
+        </button>
+      </nav>
+  
+      <!-- Sidebar Footers: Dedicated AI Theme Generator Only -->
+      <div class="sidebar-footer">
+        <!-- ALWAYS VISIBLE: Standalone AI Theme Generator Input -->
+        <div class="ai-theme-box">
+          <label class="theme-label" for="aiThemeInput">AI Custom Theme</label>
+          <input type="text" id="aiThemeInput" class="ai-theme-input"
+                 placeholder="e.g. Demon Slayer, Cyberpunk, Blood Moon..."
+                 aria-label="AI Theme Prompt"
+                 onkeydown="if(event.key==='Enter') generateAITheme()" />
+          <button type="button" id="btnGenTheme" class="btn-ai-theme" onclick="generateAITheme()">
+            ✨ Generate &amp; Apply
+          </button>
+        </div>
+      </div>
+  
+      <!-- Local Ollama Telemetry Status -->
+      <div class="sidebar-footer">
+        <div class="status-indicator">
+          <div class="status-dot" id="aiStatusDot"></div>
+          <div class="status-copy">
+            <span id="aiStatusText">Ollama Offline</span>
+            <small id="aiStatusDetail">Checking local server...</small>
+          </div>
+        </div>
+        <button class="btn-status-action" id="btnStartOllama" type="button">Start Ollama</button>
+      </div>
+    </aside>
+  
+    <!-- MAIN VIEW CONTAINER -->
+    <main class="view-container">
+  
+      <!-- =====================================================================
+           VIEW 1: RICH NOTES & NATIVE IN-BROWSER DICTATION
+           ===================================================================== -->
+      <section id="notes-view" class="view-panel active">
+        <div class="editor-container">
+  
+          <!-- Compact Note Title Input -->
+          <input type="text" id="noteTitle" class="title-input" placeholder="Title your notes..."
+                 aria-label="Note Title" style="padding: 0.35rem 0.65rem; font-size: 1.05rem; height: 32px; margin-bottom: 0.35rem;" />
+  
+          <!-- DUAL-ROW TOOLBAR & EXPANDED 2D/3D VISUALIZER -->
+          <div class="toolbar-wrapper" style="align-items: center; display: flex; gap: 0.85rem;">
+  
+            <!-- Enlarged Visualizer Scope Canvas (420x140px) -->
+            <div class="viz-rectangle-wrapper" id="vizSquareWrapper"
+                 style="width: 420px; height: 140px; min-width: 420px; max-width: 420px; background: #050608; border-color: var(--accent-light); position: relative; border-radius: 8px; overflow: hidden;">
+              <span class="viz-rectangle-badge" id="vizModeBadge">SCOPE: WAVE (2D)</span>
+              <canvas id="vizCanvas"></canvas>
+              <div id="vizPlaceholder">
+                <span>MIC IDLE</span>
+              </div>
+            </div>
+  
+            <!-- Toolbar Action Matrix -->
+            <div class="toolbar-column">
+  
+              <!-- Row 1: Formatting Tools -->
+              <div class="toolbar-row">
+                <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+                <button class="btn-tool" data-format="bold" onclick="execCmd('bold')" title="Bold"><b>B</b></button>
+                <button class="btn-tool" data-format="italic" onclick="execCmd('italic')" title="Italic"><i>I</i></button>
+                <button class="btn-tool" data-format="underline" onclick="execCmd('underline')" title="Underline"><u>U</u></button>
+                <button class="btn-tool" onclick="transformCase('upper')">AA</button>
+                <button class="btn-tool" onclick="transformCase('lower')">aa</button>
+                <button class="btn-tool" onclick="openSymbolModal()">% Symbols</button>
+                <button class="btn-tool" id="btnSpellCheck" onclick="correctSpelling()" title="Correct spelling strictly" style="border-color: var(--accent-green); color: var(--accent-green);">Spell Check</button>
+                <button class="btn-tool" onclick="openNoteGenModal()" style="border-color: var(--accent-purple); color: var(--accent-purple);">⚡ Note Gen</button>
+                <button class="btn-tool btn-clear" onclick="clearNotes()">Clear</button>
+                <button class="btn-import" onclick="document.getElementById('importInput').click()">Import</button>
+                <input type="file" id="importInput" accept=".txt,.html,.md" style="display: none;" onchange="importFile(event)" />
+              </div>
+  
+              <!-- Row 2: In-Browser Dictation & Scope Selector -->
+              <div class="toolbar-row">
+                <button class="btn-tool btn-mic" id="btnMic" onclick="toggleDictation()" title="Native Web Speech Dictation">
+                  <span id="micIcon">🎤</span> <span id="micText">Dictate</span>
+                </button>
+  
+                <label class="dictation-mode-toggle" title="Format transcribed text with Ollama when speech stops">
+                  <input type="checkbox" id="aiVoiceFormat" checked />
+                  <span>AI Format</span>
+                </label>
+  
+                <!-- Visualizer Scope Selector -->
+                <div class="viz-mode-group" style="display: inline-flex; align-items: center; gap: 0.35rem;" title="Scope visualizer display mode">
+                  <label for="vizModeSelect" style="font-size: 0.7rem; color: var(--text-secondary);">Mode:</label>
+                  <select id="vizModeSelect" class="dictation-select" style="font-size: 0.72rem; padding: 0.25rem 0.4rem;" onchange="switchVizMode(this.value)">
+                    <optgroup label="2D Scopes">
+                      <option value="wave" selected>Wave (2D)</option>
+                      <option value="bars">Bars (2D)</option>
+                      <option value="tunnel">Tunnel (2D)</option>
+                      <option value="golden">Golden Ratio (2D)</option>
+                    </optgroup>
+                    <optgroup label="3D Projections">
+                      <option value="circle">Gimbal HUD (3D)</option>
+                      <option value="spokes">Supernova (3D)</option>
+                      <option value="helix">DNA Helix (3D)</option>
+                      <option value="cube">Hypercube (3D)</option>
+                      <option value="gravity">Gravity Sink (3D)</option>
+                      <option value="spacetime">Spacetime Fabric (3D)</option>
+                    </optgroup>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+  
+          <!-- Dictation Real-Time Telemetry Bar -->
+          <div class="dictation-status-bar" id="dictationStatus">
+            <div class="pulse-dot"></div>
+            <span id="dictationStatusMsg">Listening... Speak into your microphone.</span>
+            <span id="dictationConfidence" style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap;"></span>
+          </div>
+  
+          <!-- Main Note Body -->
+          <div class="editor-body">
+            <div id="editor" class="editor-content" contenteditable="true" role="textbox" aria-multiline="true"></div>
+          </div>
+  
+          <!-- Editorial Statistics & Persistence Footer -->
+          <div class="editor-footer">
+            <button class="btn-primary-action" onclick="exportNotes()">Save Notes</button>
+            <span id="wordCount" style="font-size: 0.8rem; color: var(--text-muted);">0 words</span>
+          </div>
+        </div>
+      </section>
+  
+      <!-- =====================================================================
+           VIEW 2: AI NOTE GENERATOR & FILE UPLOAD WORKBENCH
+           ===================================================================== -->
+      <section id="notegen-view" class="view-panel">
+        <div class="format-card" style="height: 100%; overflow-y: auto;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+              <h2 style="font-size: 1.1rem; font-weight: 600;">⚡ AI Study Note Generator</h2>
+            </div>
+            <span id="noteGenFileBadge" style="font-size: 0.75rem; color: var(--accent);">No file attached</span>
+          </div>
+  
+          <!-- File Upload Dropzone -->
+          <div class="file-dropzone" id="noteGenDropzone" onclick="document.getElementById('noteGenFileInput').click()"
+               ondragover="handleNoteFileDrag(event, true)" ondragleave="handleNoteFileDrag(event, false)" ondrop="handleNoteFileDrop(event)">
+            <input type="file" id="noteGenFileInput" accept=".txt,.md,.csv,.json,.html,.js,.py,.c,.cpp,.java" style="display: none;" onchange="handleNoteGenFileUpload(event)" />
+            <div id="noteGenDropText">
+              <strong>📂 Click or Drag &amp; Drop a Source File</strong>
+              <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                Supports .txt, .md, .csv, .json, code files, or lecture transcripts
+              </p>
+            </div>
+            <button type="button" class="btn-tool btn-clear" id="btnClearNoteFile" style="display: none; margin-top: 0.5rem;" onclick="clearNoteGenFile(event)">✕ Remove File</button>
+          </div>
+  
+          <!-- Topic / Custom Prompt & Style Controls -->
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <input type="text" id="noteGenTopic" class="form-control" style="flex: 2; min-width: 220px;"
+                   placeholder="Enter a topic OR instructions for the uploaded file..." />
+            <select id="noteGenStyle" class="form-control" style="flex: 1; min-width: 180px;" aria-label="Note Format Style">
+              <option value="detailed">Comprehensive Study Notes</option>
+              <option value="bullet">Bullet Points &amp; Key Takeaways</option>
+              <option value="exam">Exam Prep &amp; Core Formulas</option>
+              <option value="flashcards">Active Recall Q&amp;A Flashcards</option>
+            </select>
+            <button class="btn-primary-action" id="btnGenNotes" onclick="generateAINotes()">⚡ Generate Notes</button>
+            <button class="btn-cancel" id="noteGenCancelBtn" onclick="cancelNoteGen()" style="display: none;">Cancel</button>
+          </div>
+  
+          <!-- Generated Output Preview -->
+          <textarea id="noteGenOutput" class="format-output" style="flex: 1; min-height: 180px;"
+                   placeholder="Your generated academic notes will appear here..." readonly></textarea>
+  
+          <!-- Output Actions -->
+          <div class="format-actions" style="justify-content: space-between;">
+            <div style="display: flex; gap: 0.6rem;">
+              <button class="btn-primary-action" onclick="sendGeneratedToEditor()">📥 Insert into Notes Editor</button>
+              <button class="btn-copy" onclick="copyNoteGenOutput()">📋 Copy Output</button>
+            </div>
+          </div>
+        </div>
+      </section>
+  
+      <!-- =====================================================================
+           VIEW 3: MULTI-TURN AI CHAT TUTOR
+           ===================================================================== -->
+      <section id="chat-view" class="view-panel">
+        <div class="chat-container">
+          <div class="chat-header">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+              <h2 style="font-size: 1.1rem; font-weight: 600;">AI Assistant Chat</h2>
+            </div>
+            <button class="btn-tool btn-clear" onclick="clearChatHistory()">Clear Chat</button>
+          </div>
+  
+          <div id="chatMessages" class="chat-messages-container" aria-live="polite">
+            <div class="chat-bubble chat-bubble-ai">
+              <div class="chat-bubble-sender">AI Assistant</div>
+              <div class="chat-bubble-content">Hello! Ask questions about your coursework, brainstorm topics, or discuss academic concepts.</div>
+            </div>
+          </div>
+  
+          <div class="chat-input-bar">
+            <textarea id="chatInput" class="chat-textarea" placeholder="Type a question... (Enter to send, Shift+Enter for new line)" rows="1" onkeydown="handleChatKey(event)" aria-label="Chat input"></textarea>
+            <button class="btn-primary-action" id="btnSendChat" onclick="sendChatMessage()">Send</button>
+          </div>
+        </div>
+      </section>
+  
+      <!-- =====================================================================
+           VIEW 4: TEXT REFORMATTING WORKBENCH
+           ===================================================================== -->
+      <section id="format-view" class="view-panel">
+        <div class="format-card">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Format Text</h2>
+          </div>
+          <textarea id="formatInput" class="format-textarea" placeholder="Paste your text here to reformat..."></textarea>
+  
+          <div class="format-actions">
+            <select id="formatStyle" class="form-control" aria-label="Formatting Style">
+              <option value="friendly">Friendly</option>
+              <option value="professional">Professional</option>
+              <option value="bullet">Bullet Points</option>
+            </select>
+            <button class="btn-primary-action" onclick="formatText()">Format Text</button>
+            <button class="btn-cancel" id="formatCancelBtn" onclick="cancelFormatting()" style="display: none;">Cancel</button>
+          </div>
+  
+          <textarea id="formatOutput" class="format-output" placeholder="Formatted text will appear here..." readonly></textarea>
+          <button class="btn-copy" onclick="copyFormatOutput()">📋 Copy Output</button>
+        </div>
+      </section>
+  
+      <!-- =====================================================================
+           VIEW 5: THEME GALLERY & COLOR RATIONALE
+           ===================================================================== -->
+      <section id="theme-view" class="view-panel">
+        <div class="format-card" style="height: 100%; overflow-y: auto;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">🎨 Theme Gallery &amp; Color Rationale</h2>
+          </div>
+  
+          <!-- Manual Theme Selector Gallery -->
+          <h3 style="font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; margin-top: 0.75rem;">
+            Choose a Preset Theme:
+          </h3>
+          <div id="themeGalleryContainer"></div>
+  
+          <!-- Active Theme Rationale Breakdown -->
+          <div id="themeRationaleContainer"></div>
+        </div>
+      </section>
+  
+      <!-- =====================================================================
+           VIEW 6: LOCAL LLM ENDPOINT SETTINGS
+           ===================================================================== -->
+      <section id="settings-view" class="view-panel">
+        <div class="settings-card">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+            <h2 style="font-size: 1.1rem; font-weight: 600;">Settings &amp; LLM Options</h2>
+          </div>
+  
+          <div class="form-group">
+            <label class="form-label" for="modelName">Local Ollama Model</label>
+            <input type="text" id="modelName" class="form-control" value="llama3.2:1b" placeholder="llama3.2:1b or gemma2:2b" />
+          </div>
+  
+          <div class="form-group">
+            <label class="form-label" for="ollamaHost">Ollama Host Server URL</label>
+            <input type="text" id="ollamaHost" class="form-control" value="http://localhost:11434" />
+          </div>
+  
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button class="btn-primary-action" onclick="saveSettings()">Save Configuration</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  
+  </div>
+  
+  <!-- MODAL: SCIENTIFIC & MATHEMATICAL SYMBOL PICKER -->
+  <div class="modal-backdrop" id="symbolModal" role="dialog" aria-modal="true" aria-labelledby="symbolModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title" id="symbolModalTitle">Math &amp; Physics Symbols</span>
+        <button class="modal-close" onclick="closeSymbolModal()" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body" id="symbolModalBody"></div>
+    </div>
+  </div>
+  
+  <!-- Modular Application Execution Scripts -->
+  <script src="js/config/state.js"></script>
+  <script src="js/api/ollama.js"></script>
+  <script src="js/audio/visualizer.js"></script>
+  <script src="js/audio/speech.js"></script>
+  <script src="js/ui/editor.js"></script>
+</body>
+</html>

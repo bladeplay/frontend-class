@@ -1,0 +1,257 @@
+INDEX - FUNCTION LOCATION MAP WITH EXPLANATIONS
+=================================================
+Academic Notes & AI Workspace
+
+This is an index of every function, where it is defined, and what it does.
+Format: FunctionName -> File:LineNumber : explanation
+
+Script load order (index.html): state.js -> ollama.js -> visualizer.js -> speech.js -> editor.js
+
+
+============================================================
+js/config/state.js  (Configuration, State & Theme Engine)
+============================================================
+- Lucide icon init (inline) -> js/config/state.js:5 : Renders all Lucide SVG icons on load.
+- debounce() -> js/config/state.js:7 : Returns a wrapper that delays 'func' until 'wait' ms
+  pass since the last call (used to throttle frequent events).
+- currentModel variable -> js/config/state.js:15 : Active Ollama model name (from storage).
+- ollamaHost variable -> js/config/state.js:16 : Ollama server URL (from storage).
+- isDictating/savedRange/formatAbortController/chatHistory -> js/config/state.js:18 : Core app state.
+- speechRecognizer/liveTranscribedAccumulator -> js/config/state.js:19 : Speech state.
+- DOM (element registry object) -> js/config/state.js:21 : Caches frequently used DOM elements.
+- formatStylePrompts (map) -> js/config/state.js:39 : Style keys to prompt text.
+- symbolLibrary (array) -> js/config/state.js:45 : Categorized math/physics symbols.
+- PRESET_GALLERY (array) -> js/config/state.js:60 : Built-in theme cards (gilbert, chimera, sin,
+  d-zero, jjba, demon-slayer, cyberpunk, matrix).
+- SEMANTIC_THEME_ANCHORS (object) -> js/config/state.js:119 : Preset palettes + rationale for
+  semantic themes (jjba, jojo, demon slayer, cyberpunk, matrix).
+- CUSTOM_THEME_VARS (array) -> js/config/state.js:214 : CSS variables that custom themes set.
+- clearInlineThemeVars() -> js/config/state.js:222 : Removes inline theme CSS vars from :root.
+- hexToRgba() -> js/config/state.js:227 : Converts a hex color to an rgba() string.
+- applyCustomThemeObject() -> js/config/state.js:237 : Applies a palette object as CSS vars and
+  syncs the visualizer theme.
+- renderThemeGallery() -> js/config/state.js:297 : Builds the theme gallery cards HTML.
+- selectThemeFromGallery (window) -> js/config/state.js:321 : Applies a theme chosen from the gallery.
+- renderThemeRationale() -> js/config/state.js:344 : Renders the aesthetic breakdown panel.
+- escapeHTML() -> js/config/state.js:399 : Escapes HTML special characters.
+- switchTheme (window) -> js/config/state.js:411 : Global theme switcher (built-in or ai-custom).
+- generateAITheme (window) -> js/config/state.js:441 : Generates a custom theme via Ollama from a prompt.
+- DOMContentLoaded theme bootstrap (inline) -> js/config/state.js:580 : Loads saved theme on mount.
+
+
+============================================================
+js/api/ollama.js  (Ollama API & AI Features)
+============================================================
+- uploadedNoteSourceText/fileName/noteGenAbortController -> js/api/ollama.js:5 : Note-gen file state.
+- setOllamaStatus() -> js/api/ollama.js:7 : Updates the status dot, label, detail, and start button.
+- checkAIStatus() -> js/api/ollama.js:19 : Pings /api/version (2.5s timeout) to detect Ollama online.
+- Ollama button click handler (inline) -> js/api/ollama.js:33 : Shows hint and rechecks status after 1.5s.
+- requestOllama() -> js/api/ollama.js:38 : Core POST wrapper to Ollama with timeout and abort handling.
+- correctSpelling() -> js/api/ollama.js:61 : Fixes only spelling in selection/all text, then reinserts.
+- appendChatBubble() -> js/api/ollama.js:88 : Creates and appends a chat bubble (user or AI).
+- sendChatMessage() -> js/api/ollama.js:99 : Sends message + recent history to the LLM, shows reply.
+- handleChatKey() -> js/api/ollama.js:125 : Sends on Enter; Shift+Enter inserts a newline.
+- clearChatHistory() -> js/api/ollama.js:127 : Empties history and resets chat to a welcome message.
+- cleanMarkdown (const) -> js/api/ollama.js:133 : Strips markdown (bold, headers, code, quotes).
+- handleNoteFileDrag() -> js/api/ollama.js:139 : Toggles dragover styling on the note-gen dropzone.
+- handleNoteFileDrop() -> js/api/ollama.js:144 : Handles a dropped file and reads it.
+- handleNoteGenFileUpload() -> js/api/ollama.js:150 : Handles file selection from the input.
+- readNoteGenSourceFile() -> js/api/ollama.js:155 : Reads an uploaded source file into memory + badge.
+- clearNoteGenFile() -> js/api/ollama.js:168 : Clears the attached note-gen file and resets UI.
+- generateAINotes() -> js/api/ollama.js:178 : Generates study notes (with optional source file) via Ollama.
+- cancelNoteGen() -> js/api/ollama.js:218 : Aborts the running note generation.
+- sendGeneratedToEditor() -> js/api/ollama.js:220 : Inserts generated notes into the editor.
+- copyNoteGenOutput() -> js/api/ollama.js:228 : Copies generated notes to the clipboard.
+- parseFormattedSegments() -> js/api/ollama.js:238 : Parses LLM JSON into a clean array of segments.
+- normalizeForComparison (const) -> js/api/ollama.js:250 : Lowercases/strips punctuation for comparison.
+- areSourceFaithful() -> js/api/ollama.js:252 : Checks output contains exactly the original words.
+- renderFormattedSegments (const) -> js/api/ollama.js:257 : Joins segments into text, bullets prefixed "- ".
+- formatText() -> js/api/ollama.js:259 : Reformats pasted text in the chosen style (JSON then plain).
+- cancelFormatting() -> js/api/ollama.js:293 : Aborts the running format request.
+- copyFormatOutput() -> js/api/ollama.js:295 : Copies formatted output to the clipboard.
+- saveSettings() -> js/api/ollama.js:301 : Saves model/host config and rechecks status.
+
+
+============================================================
+js/audio/visualizer.js  (Cinematic 2D/3D Spectrum & Spacetime Engine)
+============================================================
+- vizThemes (object) -> js/audio/visualizer.js:5 : Color palettes per built-in theme.
+- vizModesList (array) -> js/audio/visualizer.js:11 : The 10 valid modes (wave, bars, tunnel, golden,
+  circle, spokes, helix, cube, gravity, spacetime).
+- vizState (object) -> js/audio/visualizer.js:12 : Current visualizer state (listening, theme, mode, fft).
+- CAMERA (object) -> js/audio/visualizer.js:13 : 3D camera settings (fov, pitch, yaw, zOffset).
+- audioMetrics (object) -> js/audio/visualizer.js:14 : bass/mids/treble/rms values.
+- vizAudioCtx/vizAnalyserNode/vizMicStream/vizAnimationFrameId/timeData/freqData -> js/audio/visualizer.js:16 : Audio refs.
+- vizCanvas/vizCtx -> js/audio/visualizer.js:18 : Canvas element and 2D context.
+- vizCanvasBox -> js/audio/visualizer.js:19 : Wrapper element used for sizing.
+- NUM_BARS/barPeaks/barVel -> js/audio/visualizer.js:21 : Spectrum bar count and physics buffers.
+- tunnelGates/goldenSeeds/goldenAngle/seedCount/globalTime -> js/audio/visualizer.js:22 : Effect state.
+- PHI/GOLDEN_ANGLE/LOG_PHI -> js/audio/visualizer.js:25 : Sacred-geometry constants.
+- sBass/sMid/sHigh/sRms -> js/audio/visualizer.js:30 : Smoothed envelope values.
+- phiPhase/phiSmooth*/phiGate/phiNodesCount -> js/audio/visualizer.js:31 : Golden-spiral smoothing state.
+- gravityParticles (array) -> js/audio/visualizer.js:34 : 90 particles for the gravity mode.
+- CUBE_UNIT/CUBE_EDGES -> js/audio/visualizer.js:39 : Cube vertices and edges for the hypercube.
+- toHex (const) -> js/audio/visualizer.js:42 : Converts a 0-1 value to a 2-digit hex alpha.
+- drawLine() -> js/audio/visualizer.js:44 : Helper to draw a line with color/width/alpha.
+- drawDot() -> js/audio/visualizer.js:49 : Helper to draw a filled circle.
+- analyzeAudioSpectra() -> js/audio/visualizer.js:54 : Computes bass/mids/treble + RMS and smooths envelopes.
+- project3D() -> js/audio/visualizer.js:69 : Projects a 3D point to 2D with yaw/pitch and depth fog.
+- switchVizMode() -> js/audio/visualizer.js:79 : Changes mode, saves it, updates badge/selector.
+- resizeVizCanvas() -> js/audio/visualizer.js:88 : Sizes canvas for device pixel ratio.
+- Window resize listener (inline) -> js/audio/visualizer.js:97 : Calls resizeVizCanvas on resize.
+- startVisualizerEngine() -> js/audio/visualizer.js:100 : Sets up audio context, mic, analyser, starts loop.
+- stopVisualizerEngine() -> js/audio/visualizer.js:122 : Stops mic, closes context, cancels loop, clears canvas.
+- renderTacticalGraticule() -> js/audio/visualizer.js:132 : Draws HUD grid, crosshair, and dB reading.
+- RENDERERS (object) -> js/audio/visualizer.js:143 : Container of all per-mode draw functions:
+    - wave()      -> js/audio/visualizer.js:144 : Oscilloscope waveform with glow fill.
+    - bars()      -> js/audio/visualizer.js:166 : Mirrored LED spectrum bars with falling peaks.
+    - tunnel()    -> js/audio/visualizer.js:184 : Warp tunnel of approaching rotating rectangles.
+    - golden()    -> js/audio/visualizer.js:197 : Phyllotaxis golden spiral with webbing.
+    - circle()    -> js/audio/visualizer.js:268 : 3D gyroscopic ring deformed by frequency.
+    - spokes()    -> js/audio/visualizer.js:297 : 3D geodesic orb of depth-sorted spikes.
+    - helix()     -> js/audio/visualizer.js:321 : 3D DNA double helix with cross-rungs.
+    - cube()      -> js/audio/visualizer.js:348 : 3D tesseract (nested counter-rotating cubes).
+    - gravity()   -> js/audio/visualizer.js:365 : 3D gravity accretion disk of orbiting particles.
+    - spacetime() -> js/audio/visualizer.js:397 : 3D spacetime grid warped into a gravity well.
+- drawIntegratedVisualizer() -> js/audio/visualizer.js:429 : Main loop: reads audio, updates camera, routes mode.
+- DOMContentLoaded auto-start (inline) -> js/audio/visualizer.js:444 : Auto-starts visualizer and unlocks audio.
+- dictationActive/recognition -> js/audio/visualizer.js:460 : Secondary (legacy) speech state in this file.
+- Speech init block (inline) -> js/audio/visualizer.js:464 : Defines a fallback SpeechRecognition setup.
+  NOTE: This block's toggle/start/stopDictation (lines 519/531/538) are OVERRIDDEN by speech.js
+  which loads afterward, so the speech.js versions are the active ones.
+
+
+============================================================
+js/audio/speech.js  (Zero-Latency Voice Engine & AI Queue)
+============================================================
+- restartDebounceTimer/pausePolishTimer -> js/audio/speech.js:5 : Dictation timer handles.
+- currentChunkSpan/currentChunkRawText -> js/audio/speech.js:6 : Active spoken chunk being built.
+- sessionStartTime/sessionWordCount -> js/audio/speech.js:7 : Session telemetry counters.
+- polishQueue/isPolishingQueue -> js/audio/speech.js:10 : Single-flight AI polish queue.
+- VOICE_MACROS (object) -> js/audio/speech.js:14 : Spoken-phrase to symbol/term replacements.
+- processVoiceMacros() -> js/audio/speech.js:26 : Applies macros, handles "scratch that"/"stop listening".
+- toggleDictation() -> js/audio/speech.js:49 : Starts dictation if idle, else stops it. (ACTIVE version)
+- startDictation() -> js/audio/speech.js:53 : Begins a dictation session and starts the visualizer. (ACTIVE)
+- stopDictation() -> js/audio/speech.js:83 : Instantly tears down hardware/UI, queues final polish. (ACTIVE)
+- stopDictationUI() -> js/audio/speech.js:109 : Resets mic button, icon, and status bar.
+- initAndStartRecognizer() -> js/audio/speech.js:117 : Creates the recognizer and wires its handlers.
+- safelyRestartDictation() -> js/audio/speech.js:187 : Debounced restart of the recognizer.
+- ensureActiveChunkSpan() -> js/audio/speech.js:205 : Creates/reuses the active chunk span in the editor.
+- appendFinalizedToChunk() -> js/audio/speech.js:236 : Appends finalized text to the chunk and repositions caret.
+- setInterimPreview() -> js/audio/speech.js:255 : Shows live interim text via a data attribute.
+- clearInterimPreview() -> js/audio/speech.js:261 : Clears the interim preview attribute.
+- updateTelemetryHUD() -> js/audio/speech.js:265 : Updates confidence/WPM HUD readout.
+- flashHUDMessage() -> js/audio/speech.js:271 : Temporarily shows a HUD status message.
+- enqueueChunkForPolish() -> js/audio/speech.js:282 : Queues a spoken chunk for AI polishing.
+- processPolishQueue() -> js/audio/speech.js:289 : Processes queued chunks through Ollama (5s timeout each).
+
+
+============================================================
+js/ui/editor.js  (UI Operations & Bootstrap)
+============================================================
+- saveSelection() -> js/ui/editor.js:5 : Saves the current caret/selection range in the editor.
+- insertAtCursor() -> js/ui/editor.js:13 : Inserts text at the saved caret (or end), updates word count.
+- toggleSidebar() -> js/ui/editor.js:43 : Collapses/expands the sidebar and saves the state.
+- switchView() -> js/ui/editor.js:49 : Shows the chosen view and marks its nav button active.
+- updateFormattingButtons() -> js/ui/editor.js:60 : Highlights bold/italic/underline based on state.
+- execCmd() -> js/ui/editor.js:73 : Runs a formatting command and refreshes state.
+- transformCase() -> js/ui/editor.js:80 : Converts the selection to upper or lower case.
+- updateWordCount() -> js/ui/editor.js:91 : Counts words, updates label, saves editor HTML.
+- debouncedUpdateWordCount (const) -> js/ui/editor.js:99 : Debounced word count (300ms).
+- debouncedSaveSelection (const) -> js/ui/editor.js:100 : Debounced selection save (250ms).
+- debouncedFormatButtons (const) -> js/ui/editor.js:101 : Debounced button-state update (150ms).
+- Editor event listeners (inline) -> js/ui/editor.js:103 : input/keyup/mouseup/focus + Tab handling.
+- Selection change listener (inline) -> js/ui/editor.js:121 : Updates buttons when selection changes.
+- Title input listener (inline) -> js/ui/editor.js:128 : Saves note title to storage (debounced).
+- clearNotes() -> js/ui/editor.js:130 : Clears editor/title and storage after confirmation.
+- exportNotes() -> js/ui/editor.js:140 : Downloads the note as a sanitized .txt file.
+- importFile() -> js/ui/editor.js:150 : Loads a text file into the editor and sets the title.
+- openSymbolModal() -> js/ui/editor.js:162 : Builds (once) and opens the symbol picker.
+- closeSymbolModal (const) -> js/ui/editor.js:189 : Closes the symbol modal.
+- openNoteGenModal (const) -> js/ui/editor.js:192 : Saves selection and switches to the Note Gen view.
+- init() IIFE -> js/ui/editor.js:197 : Restores saved notes/settings/theme and checks Ollama on load.
+
+
+============================================================
+index.html  (Inline event handlers)
+============================================================
+Navigation:
+- switchView('notes'...) -> index.html:28 : Show Notes view.
+- switchView('notegen'...) -> index.html:31 : Show Note Gen view.
+- switchView('chat'...) -> index.html:34 : Show AI Chat view.
+- switchView('format'...) -> index.html:37 : Show Format Text view.
+- switchView('theme'...) -> index.html:40 : Show Theme Inspect view.
+- switchView('settings'...) -> index.html:43 : Show Settings view.
+
+AI Theme:
+- generateAITheme() (Enter key) -> index.html:56 : Generate theme on Enter.
+- generateAITheme() (button) -> index.html:57 : Generate & apply theme.
+
+Notes Toolbar:
+- toggleSidebar() -> index.html:107 : Collapse/expand sidebar.
+- execCmd('bold') -> index.html:108 : Toggle bold.
+- execCmd('italic') -> index.html:109 : Toggle italic.
+- execCmd('underline') -> index.html:110 : Toggle underline.
+- transformCase('upper') -> index.html:111 : Uppercase selection.
+- transformCase('lower') -> index.html:112 : Lowercase selection.
+- openSymbolModal() -> index.html:113 : Open symbol picker.
+- correctSpelling() -> index.html:114 : Run AI spell check.
+- openNoteGenModal() -> index.html:115 : Open Note Gen view.
+- clearNotes() -> index.html:116 : Clear notes.
+- importInput.click() -> index.html:117 : Open file picker.
+- importFile(event) -> index.html:118 : Import chosen file.
+- toggleDictation() -> index.html:123 : Start/stop dictation.
+- switchVizMode(this.value) -> index.html:135 : Change visualizer mode.
+- exportNotes() -> index.html:170 : Save notes to .txt.
+
+Note Gen Workbench:
+- toggleSidebar() -> index.html:183 : Collapse/expand sidebar.
+- noteGenFileInput.click() -> index.html:190 : Open source-file picker.
+- handleNoteFileDrag(event,true/false) -> index.html:191 : Drag-over/leave styling.
+- handleNoteFileDrop(event) -> index.html:191 : Handle dropped source file.
+- handleNoteGenFileUpload(event) -> index.html:192 : Handle selected source file.
+- clearNoteGenFile(event) -> index.html:199 : Remove attached file.
+- generateAINotes() -> index.html:212 : Generate notes.
+- cancelNoteGen() -> index.html:213 : Cancel generation.
+- sendGeneratedToEditor() -> index.html:223 : Insert notes into editor.
+- copyNoteGenOutput() -> index.html:224 : Copy notes output.
+
+Chat:
+- toggleSidebar() -> index.html:237 : Collapse/expand sidebar.
+- clearChatHistory() -> index.html:240 : Clear chat.
+- handleChatKey(event) -> index.html:251 : Enter to send.
+- sendChatMessage() -> index.html:252 : Send message.
+
+Format:
+- toggleSidebar() -> index.html:263 : Collapse/expand sidebar.
+- formatText() -> index.html:274 : Format the input text.
+- cancelFormatting() -> index.html:275 : Cancel formatting.
+- copyFormatOutput() -> index.html:279 : Copy output.
+
+Settings / Modals:
+- toggleSidebar() -> index.html:289 / 310 : Collapse/expand sidebar.
+- saveSettings() -> index.html:325 : Save model/host config.
+- closeSymbolModal() -> index.html:338 : Close symbol modal.
+
+
+============================================================
+ QUICK LOOKUP BY FEATURE
+============================================================
+Spell Check........ correctSpelling()           js/api/ollama.js:61
+AI Chat............ sendChatMessage()           js/api/ollama.js:99
+AI Note Gen........ generateAINotes()           js/api/ollama.js:178
+Text Formatting.... formatText()                js/api/ollama.js:259
+AI Theme Gen....... generateAITheme()           js/config/state.js:441
+Theme Switch....... switchTheme()               js/config/state.js:411
+Dictation.......... startDictation()            js/audio/speech.js:53
+Voice Macros....... processVoiceMacros()        js/audio/speech.js:26
+AI Polish Queue.... processPolishQueue()        js/audio/speech.js:289
+Visualizer......... drawIntegratedVisualizer()  js/audio/visualizer.js:429
+Audio Analysis..... analyzeAudioSpectra()       js/audio/visualizer.js:54
+3D Projection...... project3D()                 js/audio/visualizer.js:69
+Word Count......... updateWordCount()           js/ui/editor.js:91
+Save Notes......... exportNotes()               js/ui/editor.js:140
+Import File........ importFile()                js/ui/editor.js:150
+Symbol Picker...... openSymbolModal()           js/ui/editor.js:162
+View Switch........ switchView()                js/ui/editor.js:49
+Bootstrap.......... init() IIFE                 js/ui/editor.js:197

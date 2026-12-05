@@ -1,0 +1,223 @@
+ACADEMIC NOTES & AI WORKSPACE - CODE EXAMINATION
+===================================================
+
+PROJECT OVERVIEW
+----------------
+A web-based "Academic Notes & AI Workspace" application with a cyberpunk/tactical UI theme system. 
+It integrates with local Ollama LLM for AI features, provides rich text editing, voice dictation 
+with Web Speech API, and an advanced audio visualizer with 2D/3D modes.
+
+File Structure (Modular):
+- index.html           - UI structure, views, modals, script references
+- css/styles.css       - Styling, themes, responsive design  
+- js/config/state.js   - Global state, utilities, constants
+- js/api/ollama.js     - Ollama API client, AI features (chat, spell check, notes)
+- js/audio/visualizer.js - Audio visualizer engine (2D/3D modes)
+- js/audio/speech.js   - Speech recognition and dictation
+- js/ui/editor.js      - UI controls, editor functionality, bootstrapper
+- app.js               - Legacy monolithic file (still present)
+
+
+1. INDEX.HTML - UI STRUCTURE
+----------------------------
+Loads modular scripts in order:
+1. js/config/state.js
+2. js/api/ollama.js  
+3. js/audio/visualizer.js
+4. js/audio/speech.js
+5. js/ui/editor.js
+
+Layout Architecture:
+- .app-layout: Flexbox container (sidebar + main view)
+- .sidebar: Navigation panel with views, theme selector, Ollama status
+- .view-container: Main content area with switchable panels
+
+Views:
+1. notes-view (default active) - Rich text editor with dictation, formatting toolbar, audio visualizer
+2. chat-view - Multi-turn AI chat interface
+3. format-view - Text reformatting workbench
+4. settings-view - Ollama configuration
+
+Key Features:
+- Contenteditable editor (#editor) for rich text
+- Native Web Speech API integration for dictation
+- Lucide icons library loaded from CDN
+- Four theme options: Gilbert, Chimera, Sin, D-Zero
+- Two modals: Symbol picker, AI Note Generator
+- Canvas (#vizCanvas) for audio visualizer
+
+
+2. CSS/STYLING
+--------------
+See css/styles.css for complete styling (same as before, moved to css/ directory).
+
+
+3. MODULAR JAVASCRIPT ARCHITECTURE
+-----------------------------------
+
+### 3.1 js/config/state.js - Configuration & State
+Responsibilities:
+- Lucide icon initialization
+- debounce() utility function
+- Global state variables (models, dictation, chat history)
+- DOM element registry
+- formatStylePrompts mapping
+- symbolLibrary array (9 categories of symbols)
+
+State Variables:
+- currentModel, ollamaHost - LLM configuration
+- isDictating, savedRange, formatAbortController, chatHistory
+- speechRecognizer, liveTranscribedAccumulator
+- DOM object with cached element references
+
+### 3.2 js/api/ollama.js - Ollama API & AI Features
+Responsibilities:
+- Ollama server connection and telemetry
+- Request handling with timeouts and abort signals
+- Spelling correction
+- Chat functionality
+- Note generation
+- Text formatting utilities
+
+Functions:
+- setOllamaStatus(state, detail) - Updates UI status
+- checkAIStatus() - Pings /api/version (2.5s timeout)
+- requestOllama(path, payload, externalSignal) - Centralized API client (900s timeout)
+- correctSpelling() - Spelling-only correction with validation
+- appendChatBubble(role, text) - Creates chat bubbles
+- sendChatMessage() - Sends chat messages with history (last 8)
+- handleChatKey(e) - Enter to send
+- clearChatHistory() - Resets chat
+- cleanMarkdown(text) - Strips markdown
+- generateAINotes() - AI note generation
+- parseFormattedSegments(content) - Parses JSON segments
+- normalizeForComparison(text) - Normalizes for validation
+- areSourceFaithful(segments, sourceText) - Validates no content mutation
+- renderFormattedSegments(segments) - Renders segments
+- formatText() - Text reformatting workbench
+- cancelFormatting() - Aborts formatting
+- copyFormatOutput() - Copies to clipboard
+
+### 3.3 js/audio/visualizer.js - Audio Visualizer Engine
+Responsibilities:
+- Web Audio API setup and management
+- 2D and 3D rendering modes
+- Audio analysis and visualization
+- Camera and physics simulation
+
+Components:
+- vizThemes - Color schemes per theme
+- vizModesList - ['wave','bars','tunnel','golden','circle','spokes','helix','cube']
+- vizState - Configuration state
+- CAMERA - 3D projection parameters
+- Audio buffers and physics state
+- audioMetrics - Real-time audio analysis
+
+Functions:
+- analyzeAudioSpectra() - Splits into bass/mids/treble, calculates RMS
+- project3D() - 3D to 2D projection with depth fog
+- switchVizMode() - Changes visualizer mode
+- resizeVizCanvas() - Handles canvas resizing
+- startVisualizerEngine() - Initializes audio context and mic
+- stopVisualizerEngine() - Cleanup
+- clearIntegratedCanvas() - Clears canvas
+- renderTacticalGraticule() - HUD overlay
+- renderWave2D() - Oscilloscope waveform
+- renderBars2D() - Spectrum analyzer with gravity
+- renderTunnel2D() - Warp tunnel effect
+- renderGoldenRatio2D() - Phyllotaxis spiral
+- renderCircle3D() - Gyroscopic ring
+- renderSpokes3D() - Geodesic sphere
+- renderHelix3D() - DNA helix
+- renderCube3D() - Tesseract/hypercube
+- drawIntegratedVisualizer() - Main animation loop
+
+### 3.4 js/audio/speech.js - Speech Recognition
+Responsibilities:
+- Web Speech API integration
+- Dictation start/stop
+- AI-powered transcript formatting
+- UI state management for dictation
+
+Functions:
+- toggleDictation() - Toggle dictation
+- startDictation() - Initialize SpeechRecognition
+  - continuous: true, interimResults: true, lang: 'en-US'
+  - Auto-restarts on end
+  - Integrates with visualizer
+- stopDictation() - Stop and process transcript
+- stopDictationUI() - Reset UI
+- formatDictatedTextWithAI() - Lossless AI formatting
+  - Validates faithfulness
+  - Returns JSON segments
+  - Temperature 0
+
+### 3.5 js/ui/editor.js - UI Controls & Bootstrap
+Responsibilities:
+- Editor operations (caret, selection)
+- View switching
+- Theme management
+- Formatting tools
+- File operations
+- Modals
+- Application initialization
+
+Functions:
+- saveSelection() - Preserve caret position
+- insertAtCursor() - Insert text at cursor
+- toggleSidebar() - Collapse/expand sidebar
+- switchView() - Switch between views
+- switchTheme() - Change theme
+- updateFormattingButtons() - Update button states
+- execCmd() - Execute formatting commands
+- transformCase() - Uppercase/lowercase
+- updateWordCount() - Count words, save to localStorage
+- clearNotes() - Clear editor
+- exportNotes() - Download as .txt
+- importFile() - Import files
+- openSymbolModal() / closeSymbolModal() - Symbol picker
+- openNoteGenModal() / closeNoteGenModal() - Note generator
+- IIFE init() - Bootstrap application
+
+
+4. EVENT HANDLERS
+-----------------
+- Editor input/keyup/mouseup/focus/keydown events
+- Document selectionchange
+- Title input
+- Window resize
+- Button clicks (defined inline in HTML)
+
+
+5. LOCALSTORAGE KEYS
+--------------------
+- ollamaModel, ollamaHost
+- sidebarCollapsed
+- selectedTheme
+- vizMode
+- notesBody, notesTitle
+
+
+6. KEY FEATURES
+---------------
+- Modular architecture with clear separation of concerns
+- Local LLM integration via Ollama
+- Lossless AI formatting with faithfulness validation
+- Advanced audio visualizer with 8 modes (4x2D, 4x3D)
+- Native speech recognition
+- Rich text editing with formatting tools
+- Multiple themes
+- Symbol picker
+- AI note generation
+- Chat interface with history
+
+
+7. TECHNOLOGIES
+---------------
+- Vanilla JavaScript (ES6+)
+- HTML5, CSS3
+- Web Audio API, Web Speech API
+- Fetch API, LocalStorage API
+- Lucide Icons
+
+
